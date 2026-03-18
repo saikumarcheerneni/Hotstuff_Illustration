@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basic HotStuff — Section 4</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0a0f;
+  --surface:rgba(255,255,255,.04);
+  --border:rgba(255,255,255,.08);
+  --text:#e8e4f0;
+  --muted:rgba(255,255,255,.38);
+  --accent:#f0a500;
+  --accent2:#3b9eff;
+  --accent3:#00d4aa;
+  --danger:#ff5f5f;
+  --ok:#4ddb8a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;}
+
+/* grid bg */
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background:
+    radial-gradient(ellipse at 15% 50%,rgba(240,165,0,.06),transparent 50%),
+    radial-gradient(ellipse at 85% 20%,rgba(59,158,255,.05),transparent 50%),
+    linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:100%,100%,44px 44px,44px 44px;
+  pointer-events:none;}
+
+/* ── TOP BAR ── */
+#bar{position:fixed;top:0;left:0;right:0;z-index:100;}
+#prog{height:2px;background:rgba(255,255,255,.06);}
+#pfill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));transition:width .4s;}
+#toprow{display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:46px;background:rgba(10,10,15,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);}
+#stitle{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+#dotrow{display:flex;gap:5px;align-items:center;}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.12);cursor:pointer;transition:all .3s;}
+.dot.on{background:var(--accent);width:18px;border-radius:3px;}
+#snum{font-family:'DM Mono',monospace;font-size:9px;color:rgba(255,255,255,.2);}
+
+/* ── DECK ── */
+#deck{position:relative;z-index:1;width:100vw;height:100vh;}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:58px 48px 58px;opacity:0;pointer-events:none;transition:opacity .5s;}
+.scene.on{opacity:1;pointer-events:all;}
+
+/* ── NAV ── */
+#nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:100;}
+.nb{font-family:'DM Mono',monospace;font-size:9px;padding:7px 18px;border-radius:20px;cursor:pointer;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--muted);transition:all .2s;}
+.nb:hover{background:rgba(240,165,0,.12);border-color:rgba(240,165,0,.35);color:var(--accent);}
+.nb.p{background:var(--accent);border-color:var(--accent);color:#0a0a0f;font-weight:600;}
+.nb.p:hover{background:#d49200;}
+
+/* ── TYPE ── */
+.big{font-family:'Fraunces',serif;font-weight:900;font-size:clamp(2rem,4vw,3.4rem);line-height:1.05;text-align:center;}
+.mid{font-size:.82rem;color:var(--muted);text-align:center;line-height:1.7;max-width:660px;}
+.mono{font-family:'DM Mono',monospace;}
+
+/* ── BOX ── */
+.bx{border-radius:10px;padding:13px 16px;border:1px solid var(--border);background:var(--surface);}
+.bx.a{border-color:rgba(240,165,0,.3);background:rgba(240,165,0,.05);}
+.bx.b{border-color:rgba(59,158,255,.3);background:rgba(59,158,255,.05);}
+.bx.g{border-color:rgba(77,219,138,.3);background:rgba(77,219,138,.05);}
+.bx.r{border-color:rgba(255,95,95,.3);background:rgba(255,95,95,.05);}
+.bx.t{border-color:rgba(0,212,170,.3);background:rgba(0,212,170,.05);}
+.bxt{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:4px;letter-spacing:1px;display:block;}
+.bxb{font-size:.72rem;color:rgba(255,255,255,.5);line-height:1.65;}
+
+/* ── CODE ── */
+.code{font-family:'DM Mono',monospace;font-size:.68rem;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:11px 14px;line-height:1.9;color:rgba(255,255,255,.6);}
+.kw{color:#c4b5fd;}.va{color:#fde68a;}.fn{color:#7dd3fc;}.st{color:#86efac;}.cm{color:rgba(255,255,255,.22);font-style:italic;}.hl{background:rgba(240,165,0,.2);border-radius:2px;padding:0 2px;}
+
+/* ── PERSON ── */
+.pers{width:70px;height:78px;border-radius:10px;border:2px solid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .45s;cursor:pointer;position:relative;}
+.pers .em{font-size:1.5rem;line-height:1;}
+.pers .nm{font-family:'DM Mono',monospace;font-size:7px;opacity:.55;}
+.pers.h{border-color:rgba(59,158,255,.4);background:rgba(59,158,255,.05);color:#7dd3fc;}
+.pers.l{border-color:var(--accent);background:rgba(240,165,0,.07);color:var(--accent);box-shadow:0 0 14px rgba(240,165,0,.15);}
+.pers.f{border-color:rgba(255,95,95,.4);background:rgba(255,95,95,.05);color:var(--danger);}
+.pers.v{border-color:var(--ok);background:rgba(77,219,138,.06);color:var(--ok);box-shadow:0 0 12px rgba(77,219,138,.15);}
+.badge{position:absolute;top:-7px;right:-7px;font-family:'DM Mono',monospace;font-size:6px;font-weight:500;padding:2px 5px;border-radius:3px;background:var(--accent);color:#0a0a0f;}
+
+/* ── PHASE BAR ── */
+.pbar{display:flex;align-items:stretch;width:100%;}
+.pbox{flex:1;padding:10px 7px;text-align:center;border:1px solid var(--border);background:var(--surface);transition:all .3s;cursor:pointer;}
+.pbox:first-child{border-radius:10px 0 0 10px;}
+.pbox:last-child{border-radius:0 10px 10px 0;}
+.pbox.lit{transform:scaleY(1.06);z-index:2;}
+.pbox.lit.p1{border-color:#a78bfa;background:rgba(167,139,250,.09);box-shadow:0 0 18px rgba(167,139,250,.1);}
+.pbox.lit.p2{border-color:var(--accent);background:rgba(240,165,0,.08);box-shadow:0 0 18px rgba(240,165,0,.1);}
+.pbox.lit.p3{border-color:var(--accent2);background:rgba(59,158,255,.08);box-shadow:0 0 18px rgba(59,158,255,.09);}
+.pbox.lit.p4{border-color:var(--ok);background:rgba(77,219,138,.07);box-shadow:0 0 18px rgba(77,219,138,.09);}
+.pb-n{font-family:'DM Mono',monospace;font-size:7px;opacity:.25;margin-bottom:3px;}
+.pb-ic{font-size:1.3rem;display:block;margin-bottom:3px;}
+.pb-name{font-weight:700;font-size:.76rem;margin-bottom:2px;}
+.pb-sub{font-family:'DM Mono',monospace;font-size:.58rem;color:var(--muted);line-height:1.4;}
+.pa{display:flex;align-items:center;color:rgba(255,255,255,.1);font-size:.85rem;flex-shrink:0;}
+
+/* ── STAGE ── */
+.stage{position:relative;height:105px;width:100%;background:rgba(255,255,255,.012);border-radius:10px;border:1px solid var(--border);overflow:hidden;}
+.mn{position:absolute;font-family:'DM Mono',monospace;font-size:9px;font-weight:500;padding:4px 9px;border-radius:5px;}
+.mnl{left:2%;top:50%;transform:translateY(-50%);border:1px solid rgba(240,165,0,.35);background:rgba(240,165,0,.06);color:var(--accent);}
+.mnr{right:2%;border:1px solid rgba(59,158,255,.28);background:rgba(59,158,255,.05);color:var(--accent2);}
+.fly{position:absolute;font-family:'DM Mono',monospace;font-size:7px;font-weight:500;padding:2px 7px;border-radius:3px;pointer-events:none;opacity:0;transition:left .58s ease,opacity .58s ease;}
+
+/* ── CHAIN ── */
+.chain{display:flex;align-items:center;flex-wrap:wrap;gap:0;}
+.blk{padding:8px 11px;border-radius:7px;border:2px solid;text-align:center;min-width:66px;transition:all .4s;}
+.blk .bv{font-family:'DM Mono',monospace;font-size:6px;opacity:.35;margin-bottom:2px;}
+.blk .bn{font-weight:700;font-size:.74rem;}
+.blk .bt{font-size:.56rem;margin-top:2px;opacity:.5;font-family:'DM Mono',monospace;}
+.blk.n{border-color:var(--border);background:var(--surface);color:rgba(255,255,255,.5);}
+.blk.lk{border-color:var(--accent);background:rgba(240,165,0,.06);color:var(--accent);}
+.blk.ok{border-color:var(--ok);background:rgba(77,219,138,.06);color:var(--ok);}
+.blk.bad{border-color:var(--danger);background:rgba(255,95,95,.06);color:var(--danger);}
+.ca{color:rgba(255,255,255,.15);font-size:.9rem;padding:0 4px;flex-shrink:0;}
+.ca.r{color:var(--danger);}
+
+/* ── AB ── */
+.ab{display:inline-flex;align-items:center;gap:4px;padding:6px 14px;border-radius:16px;font-family:'DM Mono',monospace;font-size:8px;font-weight:500;cursor:pointer;border:1px solid;transition:filter .2s;margin:2px;}
+.ab:hover{filter:brightness(1.3);}
+.aba{color:var(--accent);border-color:rgba(240,165,0,.35);background:rgba(240,165,0,.06);}
+.abb{color:var(--accent2);border-color:rgba(59,158,255,.35);background:rgba(59,158,255,.06);}
+.abg{color:var(--ok);border-color:rgba(77,219,138,.35);background:rgba(77,219,138,.06);}
+.abr{color:var(--danger);border-color:rgba(255,95,95,.35);background:rgba(255,95,95,.06);}
+.abx{color:var(--muted);border-color:var(--border);background:var(--surface);}
+
+/* ── VENN ── */
+.venn{position:relative;width:272px;height:165px;flex-shrink:0;}
+.vc{position:absolute;width:160px;height:148px;border-radius:50%;border:2px solid;display:flex;align-items:flex-start;padding:10px;font-family:'DM Mono',monospace;font-size:8px;}
+.vcl{left:0;top:9px;border-color:rgba(59,158,255,.5);background:rgba(59,158,255,.04);color:var(--accent2);}
+.vcr{right:0;top:9px;border-color:rgba(167,139,250,.5);background:rgba(167,139,250,.04);color:#c4b5fd;justify-content:flex-end;}
+.vov{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:96px;background:rgba(240,165,0,.04);border-radius:50%;border:1px solid rgba(240,165,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;}
+.rd{width:24px;height:24px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:7px;font-weight:500;transition:all .4s;}
+.rdh{border-color:rgba(240,165,0,.4);color:var(--accent);background:rgba(240,165,0,.06);}
+.rdf{border-color:rgba(255,95,95,.4);color:var(--danger);background:rgba(255,95,95,.06);}
+.rdstar{border-color:var(--ok);color:var(--ok);background:rgba(77,219,138,.09);box-shadow:0 0 7px rgba(77,219,138,.25);}
+
+/* ── LL ── */
+.llbox{flex:1;border-radius:10px;border:2px solid var(--border);background:var(--surface);padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .4s;min-height:112px;}
+.llbox.lk{border-color:rgba(240,165,0,.4);background:rgba(240,165,0,.04);}
+.llbox.st{border-color:rgba(255,95,95,.35);background:rgba(255,95,95,.04);}
+.llbox.fx{border-color:rgba(77,219,138,.4);background:rgba(77,219,138,.04);}
+.lllbl{font-family:'DM Mono',monospace;font-size:7px;opacity:.28;margin-bottom:2px;}
+.rm{width:26px;height:26px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:7px;font-weight:500;transition:all .4s;}
+.rmh{border-color:rgba(59,158,255,.4);color:var(--accent2);}
+.rmlk{border-color:var(--accent);color:var(--accent);box-shadow:0 0 5px rgba(240,165,0,.25);}
+.rmf{border-color:rgba(255,95,95,.45);color:var(--danger);}
+.rmref{border-color:var(--danger);color:var(--danger);background:rgba(255,95,95,.1);}
+.rmfx{border-color:var(--ok);color:var(--ok);box-shadow:0 0 5px rgba(77,219,138,.2);}
+.llarr{font-size:1.1rem;color:rgba(255,255,255,.1);display:flex;align-items:center;flex-shrink:0;transition:color .4s;}
+.llarr.go{color:var(--ok);}
+
+/* ── BARS ── */
+.cbar{display:flex;align-items:center;gap:8px;margin:3px 0;}
+.cbarlbl{font-family:'DM Mono',monospace;font-size:8px;min-width:88px;color:var(--muted);}
+.cbarbg{flex:1;height:14px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden;}
+.cbarfill{height:100%;border-radius:3px;transition:width .9s ease;width:0;font-family:'DM Mono',monospace;font-size:7px;display:flex;align-items:center;padding:0 5px;font-weight:500;}
+
+/* ── VERDICT ── */
+.verd{display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:14px;font-family:'DM Mono',monospace;font-size:8px;font-weight:500;margin-top:5px;}
+.vg{background:rgba(77,219,138,.09);border:1px solid rgba(77,219,138,.28);color:var(--ok);}
+.vr{background:rgba(255,95,95,.09);border:1px solid rgba(255,95,95,.28);color:var(--danger);}
+.va{background:rgba(240,165,0,.09);border:1px solid rgba(240,165,0,.28);color:var(--accent);}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.15}}
+.blink{animation:pulse 1s ease infinite;}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="prog"><div id="pfill" style="width:0%"></div></div>
+  <div id="toprow">
+    <div id="stitle">Basic HotStuff — Section 4</div>
+    <div id="dotrow"></div>
+    <div id="snum">1 / 10</div>
+  </div>
+</div>
+<div id="deck">
+
+<!-- ══ S0: TITLE ══ -->
+<div class="scene on" id="s0">
+  <div class="big" style="background:linear-gradient(135deg,#e8e4f0,#fde68a,#7dd3fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:10px;">Basic HotStuff<br>How it Works Inside</div>
+  <div class="mid" style="margin-bottom:14px;">A story about 7 bank computers trying to agree on transactions — with 2 hackers in the room.</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:14px;">
+    <div class="bx a" style="text-align:center;min-width:86px;padding:12px 14px;"><div style="font-size:1.5rem;font-weight:900;color:var(--accent);">7</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">COMPUTERS</div></div>
+    <div class="bx b" style="text-align:center;min-width:86px;padding:12px 14px;"><div style="font-size:1.5rem;font-weight:900;color:var(--accent2);">4</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">VOTE ROUNDS</div></div>
+    <div class="bx g" style="text-align:center;min-width:86px;padding:12px 14px;"><div style="font-size:1.5rem;font-weight:900;color:var(--ok);">O(n)</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">MESSAGES</div></div>
+    <div class="bx r" style="text-align:center;min-width:86px;padding:12px 14px;"><div style="font-size:1.5rem;font-weight:900;color:var(--danger);">2</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">HACKERS OK</div></div>
+  </div>
+  <div class="bx" style="max-width:680px;width:100%;padding:12px 18px;">
+    <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:7px;letter-spacing:1px;">WHAT THIS COVERS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;">
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● HotStuff solves State Machine Replication (SMR)</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● 4 phases: PREPARE → PRE-COMMIT → COMMIT → DECIDE</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● n=7 computers, f=2 hackers, need 2f+1=5 votes</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Line 17 writes diary · Line 25 signs contract</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Each round costs O(n) — 1,000 not 1,000,000,000</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Safety always · Liveness after GST</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S1: THE 7 COMPUTERS ══ -->
+<div class="scene" id="s1">
+  <div class="big" style="font-size:clamp(1.4rem,2.6vw,2.1rem);margin-bottom:6px;">7 Bank Computers.<br>1 Shared Ledger. 2 Hackers.</div>
+  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;" id="prow">
+    <div class="pers l" onclick="sr('dave')"><div class="em">👑</div><div class="nm">Dave</div><div class="badge">LEADER</div></div>
+    <div class="pers h" onclick="sr('alice')"><div class="em">🏦</div><div class="nm">Alice</div></div>
+    <div class="pers h" onclick="sr('bob')"><div class="em">🏦</div><div class="nm">Bob</div></div>
+    <div class="pers h" onclick="sr('carol')"><div class="em">🏦</div><div class="nm">Carol</div></div>
+    <div class="pers h" onclick="sr('eve')"><div class="em">🏦</div><div class="nm">Eve</div></div>
+    <div class="pers f" onclick="sr('frank')"><div class="em">😈</div><div class="nm">Frank</div></div>
+    <div class="pers f" onclick="sr('grace')"><div class="em">😈</div><div class="nm">Grace</div></div>
+  </div>
+  <div id="rbox" class="bx" style="max-width:700px;width:100%;padding:10px 14px;min-height:44px;margin-bottom:8px;">
+    <div class="bxb">👆 Tap any computer to see its role</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:700px;width:100%;">
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1px;margin-bottom:2px;">KEY POINTS</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.6);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">● Customer says <em style="color:var(--text);">"Transfer $500 to Bob"</em> → sent to ALL 7 computers</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.6);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">● All 7 must record this in the <strong style="color:var(--text);">exact same order</strong> — if they disagree, money appears or disappears</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.6);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">● Frank &amp; Grace are hacked — they lie, send fake messages, collude</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.6);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.05);">● Dave = <strong style="color:var(--accent);">Leader</strong> this round — proposes + collects votes</div>
+      <div style="font-size:.71rem;color:rgba(255,255,255,.6);padding:4px 0;">● Alice, Bob, Carol, Eve = <strong style="color:var(--accent2);">Honest</strong> — independently check every proposal</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-content:start;">
+      <div class="bx b" style="text-align:center;padding:10px;"><div style="font-size:1.1rem;font-weight:700;color:var(--accent2);">n = 7</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">total computers</div></div>
+      <div class="bx r" style="text-align:center;padding:10px;"><div style="font-size:1.1rem;font-weight:700;color:var(--danger);">f = 2</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">max hackers</div></div>
+      <div class="bx g" style="text-align:center;padding:10px;"><div style="font-size:1.1rem;font-weight:700;color:var(--ok);">2f+1=5</div><div class="mono" style="font-size:7px;color:var(--muted);margin-top:2px;">votes needed</div></div>
+      <div class="bx" style="grid-column:1/-1;padding:9px 12px;"><div class="mono" style="font-size:8px;color:var(--muted);margin-bottom:3px;">WHY 5?</div><div style="font-size:.68rem;color:rgba(255,255,255,.45);">Any group of 5 from 7 always has 3 honest vs 2 hackers. Honest majority always wins. n ≥ 3f+1 is the minimum safe number.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S2: LEADER + TIMER ══ -->
+<div class="scene" id="s2">
+  <div class="big" style="font-size:clamp(1.4rem,2.8vw,2.2rem);margin-bottom:8px;">Everyone Takes Turns.<br>Timer Fires → Next Person.</div>
+  <div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;" id="vrow">
+    <div style="border-radius:9px;padding:9px 13px;border:2px solid rgba(77,219,138,.38);background:rgba(77,219,138,.04);text-align:center;min-width:78px;"><div class="mono" style="font-size:7px;opacity:.3;margin-bottom:2px;">ROUND 1</div><div style="font-weight:700;font-size:.84rem;color:var(--ok);">Alice ✓</div></div>
+    <div style="border-radius:9px;padding:9px 13px;border:2px solid rgba(77,219,138,.38);background:rgba(77,219,138,.04);text-align:center;min-width:78px;"><div class="mono" style="font-size:7px;opacity:.3;margin-bottom:2px;">ROUND 2</div><div style="font-weight:700;font-size:.84rem;color:var(--ok);">Bob ✓</div></div>
+    <div id="r4" style="border-radius:9px;padding:9px 13px;border:2px solid var(--accent);background:rgba(240,165,0,.06);text-align:center;min-width:78px;box-shadow:0 0 12px rgba(240,165,0,.12);">
+      <div class="mono" style="font-size:7px;opacity:.3;margin-bottom:2px;">ROUND 4</div>
+      <div style="font-weight:700;font-size:.84rem;color:var(--accent);" id="r4n">Dave 👑</div>
+      <div style="width:100%;height:3px;background:rgba(255,255,255,.05);border-radius:2px;margin-top:4px;overflow:hidden;"><div id="rtimer" style="height:100%;background:var(--accent);width:100%;transition:none;border-radius:2px;"></div></div>
+    </div>
+    <div id="r5" style="border-radius:9px;padding:9px 13px;border:2px solid var(--border);background:var(--surface);text-align:center;min-width:78px;transition:all .5s;">
+      <div class="mono" style="font-size:7px;opacity:.3;margin-bottom:2px;">ROUND 5</div>
+      <div style="font-weight:700;font-size:.84rem;color:var(--muted);" id="r5n">Eve</div>
+    </div>
+    <div style="border-radius:9px;padding:9px 13px;border:2px solid var(--border);background:var(--surface);text-align:center;min-width:78px;"><div class="mono" style="font-size:7px;opacity:.3;margin-bottom:2px;">ROUND 6</div><div style="font-weight:700;font-size:.84rem;color:rgba(255,255,255,.25);">Frank</div></div>
+  </div>
+  <div id="rmsg" class="mono" style="font-size:9px;color:var(--accent);min-height:15px;margin-bottom:8px;text-align:center;"></div>
+  <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+    <div class="ab aba" onclick="simOk()">▶ Dave works normally</div>
+    <div class="ab abr" onclick="simCrash()">💀 Dave crashes</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:680px;width:100%;">
+    <div class="bx a"><span class="bxt">NEW LEADER DOES</span><div class="bxb">Asks everyone: "Show your <span class="mono" style="color:var(--accent);font-size:.7rem;">prepareQC</span>." Picks the highest round number = <span class="mono" style="color:var(--accent);font-size:.7rem;">highQC</span>. Builds next proposal on top. O(n) handover — not O(n³) like PBFT.</div></div>
+    <div class="code" style="font-size:.64rem;">
+      <span class="cm">// FINALLY block — any phase timeout</span><br>
+      <span class="kw">send</span> Msg(new-view, ⊥, <span class="va">prepareQC</span>)<br>
+      &nbsp;&nbsp;→ leader(<span class="va">curView</span>+1)<br><br>
+      <span class="cm">// New leader — lines 3–6</span><br>
+      <span class="va">highQC</span> ← arg max {m.<span class="va">justify</span>.viewNumber}<br>
+      <span class="va">curProposal</span> ← <span class="fn">createLeaf</span>(<span class="va">highQC</span>.node)
+    </div>
+  </div>
+  <div class="bx" style="max-width:680px;width:100%;padding:10px 14px;margin-top:8px;">
+    <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:6px;letter-spacing:1px;">KEY POINTS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;">
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Fixed rotation — Round 1=Alice, 2=Bob, 4=Dave, 5=Eve…</div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● No election, no voting — everyone knows the schedule</div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Timer fires if leader is slow or offline → next person takes over</div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● New leader collects <span class="mono" style="font-size:.65rem;color:var(--accent);">prepareQC</span> from 5 computers</div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Picks highest viewNumber = <span class="mono" style="font-size:.65rem;color:var(--accent);">highQC</span> → builds on top</div>
+      <div style="font-size:.7rem;color:rgba(255,255,255,.58);padding:3px 0;">● View-change costs O(n) — same as one normal phase</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S3: 4 PHASES ══ -->
+<div class="scene" id="s3">
+  <div class="big" style="font-size:clamp(1.3rem,2.5vw,1.9rem);margin-bottom:6px;">One Round = 4 Voting Steps.<br>Click Each. See Exactly What Happens.</div>
+  <div class="pbar" style="max-width:860px;width:100%;margin-bottom:6px;">
+    <div class="pbox p1 lit" id="pb0" onclick="ph(0)"><div class="pb-n">L.2–10</div><span class="pb-ic">📢</span><div class="pb-name" style="color:#a78bfa;">PREPARE</div><div class="pb-sub">propose + vote</div></div>
+    <div class="pa">›</div>
+    <div class="pbox p2" id="pb1" onclick="ph(1)"><div class="pb-n">L.11–18 ⭐</div><span class="pb-ic">📓</span><div class="pb-name" style="color:var(--accent);">PRE-COMMIT</div><div class="pb-sub">write diary</div></div>
+    <div class="pa">›</div>
+    <div class="pbox p3" id="pb2" onclick="ph(2)"><div class="pb-n">L.19–26</div><span class="pb-ic">🔒</span><div class="pb-name" style="color:var(--accent2);">COMMIT</div><div class="pb-sub">sign contract</div></div>
+    <div class="pa">›</div>
+    <div class="pbox p4" id="pb3" onclick="ph(3)"><div class="pb-n">L.27–33</div><span class="pb-ic">✅</span><div class="pb-name" style="color:var(--ok);">DECIDE</div><div class="pb-sub">execute + done</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:860px;">
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <div id="phcode" class="code" style="font-size:.63rem;min-height:110px;"></div>
+      <div id="phreal" style="font-size:.68rem;color:rgba(255,255,255,.45);padding:7px 10px;background:rgba(255,255,255,.02);border-radius:7px;border:1px solid var(--border);line-height:1.65;min-height:44px;"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;">
+      <div class="stage" id="stage">
+        <div class="mn mnl">👑 Dave</div>
+        <div class="mn mnr" style="top:4%;">Alice</div>
+        <div class="mn mnr" style="top:25%;">Bob</div>
+        <div class="mn mnr" style="top:46%;">Carol</div>
+        <div class="mn mnr" style="top:67%;">Eve</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <div class="ab abg" onclick="animMsg()">▶ Watch messages fly</div>
+        <div id="phcost" class="mono" style="font-size:8px;color:var(--muted);">n out + n back = O(n)</div>
+      </div>
+      <div class="bx" style="padding:9px 12px;">
+        <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.55);line-height:1.75;">
+          ● <strong style="color:#a78bfa;">PREPARE</strong> — Dave picks highQC, proposes, replicas run safeNode, send partialSig back<br>
+          ● <strong style="color:var(--accent);">PRE-COMMIT ⭐</strong> — Line 17: <span class="mono" style="font-size:.65rem;color:var(--accent);">prepareQC ← m.justify</span> — diary written<br>
+          ● <strong style="color:var(--accent2);">COMMIT</strong> — Line 25: <span class="mono" style="font-size:.65rem;color:var(--accent2);">lockedQC ← m.justify</span> — contract signed 🔒<br>
+          ● <strong style="color:var(--ok);">DECIDE</strong> — execute command, respond to client, viewNumber++<br>
+          ● FINALLY block (line 35) — timer fires in any phase → send prepareQC to next leader
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S4: QC ══ -->
+<div class="scene" id="s4">
+  <div class="big" style="font-size:clamp(1.4rem,2.7vw,2.1rem);margin-bottom:6px;">5 Votes → 1 Certificate.<br>Click Each Person to Sign.</div>
+  <div class="mid" style="margin-bottom:12px;"><span style="color:var(--text);">tcombine</span> takes 5 partial signatures and compresses them into ONE. Like 5 people co-signing one document.</div>
+  <div style="display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%;max-width:820px;">
+    <div style="display:flex;flex-direction:column;gap:5px;">
+      <div class="bx" style="padding:7px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;" id="sp0" onclick="sig(0)"><span>🏦</span><span class="mono" style="font-size:9px;color:var(--muted);">Alice</span><span id="ss0" class="mono" style="font-size:8px;color:rgba(255,255,255,.2);margin-left:auto;">partialSig = ?</span></div>
+      <div class="bx" style="padding:7px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;" id="sp1" onclick="sig(1)"><span>🏦</span><span class="mono" style="font-size:9px;color:var(--muted);">Bob</span><span id="ss1" class="mono" style="font-size:8px;color:rgba(255,255,255,.2);margin-left:auto;">partialSig = ?</span></div>
+      <div class="bx" style="padding:7px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;" id="sp2" onclick="sig(2)"><span>🏦</span><span class="mono" style="font-size:9px;color:var(--muted);">Carol</span><span id="ss2" class="mono" style="font-size:8px;color:rgba(255,255,255,.2);margin-left:auto;">partialSig = ?</span></div>
+      <div class="bx" style="padding:7px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;" id="sp3" onclick="sig(3)"><span>🏦</span><span class="mono" style="font-size:9px;color:var(--muted);">Eve</span><span id="ss3" class="mono" style="font-size:8px;color:rgba(255,255,255,.2);margin-left:auto;">partialSig = ?</span></div>
+      <div class="bx" style="padding:7px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;" id="sp4" onclick="sig(4)"><span>👑</span><span class="mono" style="font-size:9px;color:var(--muted);">Dave</span><span id="ss4" class="mono" style="font-size:8px;color:rgba(255,255,255,.2);margin-left:auto;">partialSig = ?</span></div>
+      <div id="sigcount" class="mono" style="font-size:8px;color:var(--muted);text-align:center;margin-top:2px;">0 / 5 signed</div>
+      <div class="ab abx" style="text-align:center;" onclick="resetSig()">↺ Reset</div>
+    </div>
+    <div style="font-size:1.6rem;color:rgba(255,255,255,.1);">→</div>
+    <div id="qccircle" style="width:144px;height:144px;border-radius:50%;border:3px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .4s;flex-shrink:0;padding:8px;text-align:center;">
+      <div style="font-size:2rem;">🔑</div>
+      <div id="qclbl" class="mono" style="font-size:8px;color:var(--muted);margin-top:4px;line-height:1.5;">waiting for<br>5 sigs</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;max-width:210px;">
+      <div class="code" style="font-size:.63rem;line-height:1.85;">
+        qc.<span class="va">type</span>       = PREPARE<br>
+        qc.<span class="va">viewNumber</span> = 4<br>
+        qc.<span class="va">node</span>       = Tx $500<br>
+        qc.<span class="va">sig</span>        = <span class="fn">tcombine</span>(<br>
+        &nbsp;&nbsp;5 partialSigs<br>
+        &nbsp;&nbsp;→ <span class="st">1 threshold sig</span>)
+      </div>
+      <div class="bx a"><span class="bxt">3 QC TYPES</span><div class="bxb"><span class="mono" style="color:var(--accent);font-size:.68rem;">prepareQC</span> — after Phase 1<br><span class="mono" style="color:var(--accent2);font-size:.68rem;">precommitQC</span> — after Phase 2<br><span class="mono" style="color:var(--ok);font-size:.68rem;">commitQC</span> — after Phase 3</div></div>
+      <div class="bx" style="padding:9px 12px;">
+        <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.55);line-height:1.75;">
+          ● Each computer has 1 partial signature — one piece of the key<br>
+          ● 5 pieces → tcombine → ONE combined QC certificate<br>
+          ● Without tcombine: carry 5 sigs = O(n²). With it: 1 sig = O(n)<br>
+          ● QC has: type · viewNumber · node · sig (threshold signature)
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S5: 3 VARIABLES ══ -->
+<div class="scene" id="s5">
+  <div class="big" style="font-size:clamp(1.3rem,2.5vw,1.9rem);margin-bottom:8px;">Carol Only Remembers 3 Things.<br>Click Through the Round.</div>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:18px;width:100%;max-width:840px;align-items:start;">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:7px;">
+      <div style="font-size:2.8rem;">🏦</div>
+      <div style="font-weight:700;font-size:.88rem;">Carol</div>
+      <div class="mono" style="font-size:.62rem;color:var(--muted);text-align:center;line-height:1.6;">honest replica<br>3 vars only</div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-top:4px;">
+        <div class="ab aba" onclick="cs(1)">① Round 4 starts</div>
+        <div class="ab aba" onclick="cs(2)">② After Phase 1</div>
+        <div class="ab aba" onclick="cs(3)">③ Phase 2 ← diary ⭐</div>
+        <div class="ab aba" onclick="cs(4)">④ Phase 3 ← lock 🔒</div>
+        <div class="ab abg" onclick="cs(5)">⑤ Phase 4 → done ✅</div>
+        <div class="ab abx" onclick="cs(0)">↺ Reset</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px;">
+      <div class="bx" style="padding:12px 15px;" id="cv1">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span class="mono" style="font-size:.78rem;color:#c4b5fd;">viewNumber</span><span class="mono" style="font-size:7px;color:var(--muted);">which round am I in?</span></div>
+        <div id="cv1v" class="mono" style="font-size:.9rem;font-weight:700;color:#c4b5fd;">= not started</div>
+        <div id="cv1n" style="font-size:.66rem;color:var(--muted);margin-top:4px;line-height:1.5;"></div>
+      </div>
+      <div class="bx" style="padding:12px 15px;" id="cv2">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span class="mono" style="font-size:.78rem;color:var(--accent);">prepareQC</span><span class="mono" style="font-size:7px;color:var(--muted);">diary entry · Line 17</span></div>
+        <div id="cv2v" class="mono" style="font-size:.82rem;font-weight:700;color:var(--accent);">= ⊥ (empty)</div>
+        <div id="cv2n" style="font-size:.66rem;color:var(--muted);margin-top:4px;line-height:1.5;"></div>
+      </div>
+      <div class="bx" style="padding:12px 15px;" id="cv3">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span class="mono" style="font-size:.78rem;color:var(--accent2);">lockedQC</span><span class="mono" style="font-size:7px;color:var(--muted);">signed contract 🔒 · Line 25</span></div>
+        <div id="cv3v" class="mono" style="font-size:.82rem;font-weight:700;color:var(--accent2);">= ⊥ (empty)</div>
+        <div id="cv3n" style="font-size:.66rem;color:var(--muted);margin-top:4px;line-height:1.5;"></div>
+      </div>
+      <div class="bx" style="padding:10px 13px;">
+        <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.55);line-height:1.75;">
+          ● <span class="mono" style="color:#c4b5fd;font-size:.65rem;">viewNumber</span> — which round. Starts at 1. Goes up on decision or timer<br>
+          ● <span class="mono" style="color:var(--accent);font-size:.65rem;">prepareQC</span> — diary (Line 17). Sent to new leader when round changes<br>
+          ● <span class="mono" style="color:var(--accent2);font-size:.65rem;">lockedQC</span> — contract (Line 25). Will NOT vote against it without newer proof<br>
+          ● These 3 variables are the ENTIRE state a computer needs to remember
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S6: safeNode ══ -->
+<div class="scene" id="s6">
+  <div class="big" style="font-size:clamp(1.3rem,2.5vw,1.9rem);margin-bottom:6px;">"Should I Vote?" — safeNode.<br>Two Rules. One OR.</div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;">
+    <div style="padding:6px 14px;border-radius:16px;font-family:'DM Mono',monospace;font-size:8px;font-weight:500;border:1px solid rgba(77,219,138,.32);background:rgba(77,219,138,.05);color:var(--ok);">Rule 1 — Tx C extends lockedQC.node</div>
+    <div style="font-weight:700;font-size:1.1rem;color:rgba(255,255,255,.2);display:flex;align-items:center;">OR</div>
+    <div style="padding:6px 14px;border-radius:16px;font-family:'DM Mono',monospace;font-size:8px;font-weight:500;border:1px solid rgba(240,165,0,.32);background:rgba(240,165,0,.05);color:var(--accent);">Rule 2 — qc.viewNumber &gt; lockedQC.viewNumber</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:820px;">
+    <div class="bx" style="padding:12px 14px;">
+      <div style="font-weight:700;font-size:.74rem;color:var(--ok);margin-bottom:8px;">✅ Normal Case — Rule 1</div>
+      <div class="chain" id="sna-ch">
+        <div class="blk n" id="sna1" style="opacity:0;"><div class="bv">round 3</div><div class="bn">Tx A</div></div>
+        <div class="ca" id="sna-a1" style="opacity:0;">→</div>
+        <div class="blk lk" id="sna2" style="opacity:0;"><div class="bv">round 4</div><div class="bn">Tx B</div><div class="bt">lockedQC</div></div>
+        <div class="ca" id="sna-a2" style="opacity:0;">→</div>
+        <div class="blk n" id="sna3" style="opacity:0;border-color:rgba(255,255,255,.12);"><div class="bv">round 5</div><div class="bn">Tx C</div><div class="bt">proposed</div></div>
+      </div>
+      <div id="sna-v" style="display:none;margin-top:5px;"></div>
+      <div style="margin-top:7px;display:flex;gap:3px;flex-wrap:wrap;">
+        <div class="ab abg" style="font-size:7px;padding:3px 8px;" onclick="sna(1)">① chain</div>
+        <div class="ab abg" style="font-size:7px;padding:3px 8px;" onclick="sna(2)">② lock B</div>
+        <div class="ab abg" style="font-size:7px;padding:3px 8px;" onclick="sna(3)">③ Tx C arrives</div>
+        <div class="ab abg" style="font-size:7px;padding:3px 8px;" onclick="sna(4)">④ check?</div>
+        <div class="ab abx" style="font-size:7px;padding:3px 8px;" onclick="sna(0)">↺</div>
+      </div>
+      <div style="font-size:.64rem;color:var(--muted);margin-top:5px;line-height:1.5;">Tx C extends Tx B (lockedQC) → Rule 1 TRUE → Carol votes ✓</div>
+    </div>
+    <div class="bx" style="padding:12px 14px;">
+      <div style="font-weight:700;font-size:.74rem;color:var(--accent);margin-bottom:8px;">⚡ After Crash Recovery — Rule 2</div>
+      <div class="chain">
+        <div class="blk lk"><div class="bv">round 4</div><div class="bn">Tx B</div><div class="bt">lockedQC</div></div>
+        <div class="ca r">✗</div>
+        <div class="blk bad"><div class="bv">round 5</div><div class="bn">Tx C'</div><div class="bt">conflicts</div></div>
+      </div>
+      <div id="snb-note" style="display:none;margin-top:5px;font-family:'DM Mono',monospace;font-size:8px;padding:5px 8px;border-radius:5px;background:rgba(240,165,0,.05);border:1px solid rgba(240,165,0,.15);color:var(--accent);line-height:1.6;"></div>
+      <div id="snb-v" style="display:none;margin-top:4px;"></div>
+      <div style="margin-top:7px;display:flex;gap:3px;flex-wrap:wrap;">
+        <div class="ab aba" style="font-size:7px;padding:3px 8px;" onclick="snb(1)">① Rule 1 fails</div>
+        <div class="ab aba" style="font-size:7px;padding:3px 8px;" onclick="snb(2)">② check viewNum</div>
+        <div class="ab aba" style="font-size:7px;padding:3px 8px;" onclick="snb(3)">③ Rule 2?</div>
+        <div class="ab abx" style="font-size:7px;padding:3px 8px;" onclick="snb(0)">↺</div>
+      </div>
+      <div style="font-size:.64rem;color:var(--muted);margin-top:5px;line-height:1.5;">Rule 1 fails. But qc.viewNumber(6) &gt; lockedQC.viewNumber(4) → Rule 2 TRUE → votes ✓</div>
+    </div>
+  </div>
+  <div style="font-size:.68rem;color:var(--muted);text-align:center;margin-top:6px;line-height:1.6;max-width:680px;">Without Rule 2 → Carol stays locked forever → protocol stalls (Tendermint's problem). With Rule 2 → newer certificate overrides old lock → no timer needed.</div>
+  <div class="bx" style="max-width:820px;width:100%;padding:10px 14px;margin-top:7px;">
+    <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;">
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● safeNode runs before EVERY vote in EVERY phase</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Rule 1 (safety) — new Tx extends my locked Tx → vote ✓</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Rule 2 (liveness) — qc.viewNumber &gt; lockedQC.viewNumber → vote ✓</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Both rules fail → REFUSE ❌ — someone is trying to cheat</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;">● The OR between them is why HotStuff never needs a timer</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;">● Tendermint has no Rule 2 → uses fixed Δ timer instead</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S7: SAFETY ══ -->
+<div class="scene" id="s7">
+  <div class="big" style="font-size:clamp(1.3rem,2.5vw,1.9rem);margin-bottom:8px;">Lemma 1 + Theorem 2.<br>Conflicting Tx Can Never Both Commit.</div>
+  <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:840px;">
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+      <div class="mono" style="font-size:8px;color:var(--muted);">ANY TWO QUORUMS OF 5 FROM 7 OVERLAP</div>
+      <div class="venn">
+        <div class="vc vcl">Quorum 1<br>(5 votes)</div>
+        <div class="vc vcr">Quorum 2<br>(5 votes)</div>
+        <div class="vov">
+          <div class="rd rdf" id="vd1">F1</div>
+          <div class="rd rdf" id="vd2">F2</div>
+          <div class="rd rdh" id="vd3">Carol</div>
+        </div>
+        <div style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);font-family:'DM Mono',monospace;font-size:7px;color:rgba(255,255,255,.2);white-space:nowrap;">5+5−7 = 3 shared</div>
+      </div>
+      <div id="starnote" style="display:none;font-family:'DM Mono',monospace;font-size:8px;color:var(--ok);text-align:center;">★ Carol honest — in BOTH — never votes twice</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center;">
+        <div class="ab abg" onclick="doStar()">★ Find honest overlap</div>
+        <div class="ab abx" onclick="doProof()">▶ Step through proof</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:1;max-width:380px;">
+      <div class="code" style="font-size:.63rem;margin-bottom:2px;">
+        <span class="cm">// Lemma 1 (foundation)</span><br>
+        If qc1 conflicts qc2 AND same type:<br>
+        &nbsp;&nbsp;→ qc1.<span class="va">viewNumber</span> ≠ qc2.<span class="va">viewNumber</span><br>
+        <span class="cm">// One vote per phase per view</span>
+      </div>
+      <div id="ps0" style="padding:8px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);font-size:.68rem;color:rgba(255,255,255,.38);line-height:1.65;transition:all .4s;"><span class="mono" style="font-size:7px;color:rgba(255,255,255,.2);">STEP 1 </span>Carol commits Tx B in round 4 → line 25 sets <span class="mono" style="color:var(--accent2);">lockedQC</span> = {Tx B, round 4}</div>
+      <div id="ps1" style="padding:8px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);font-size:.68rem;color:rgba(255,255,255,.38);line-height:1.65;transition:all .4s;"><span class="mono" style="font-size:7px;color:rgba(255,255,255,.2);">STEP 2 </span>For conflicting Tx C' to commit → needs 5 Phase 1 votes in some round</div>
+      <div id="ps2" style="padding:8px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);font-size:.68rem;color:rgba(255,255,255,.38);line-height:1.65;transition:all .4s;"><span class="mono" style="font-size:7px;color:rgba(255,255,255,.2);">STEP 3 </span>Carol must be in that group of 5 — quorum overlap: 5+5−7=3 shared, at least 1 honest</div>
+      <div id="ps3" style="padding:8px 11px;border-radius:7px;border:1px solid var(--border);background:var(--surface);font-size:.68rem;color:rgba(255,255,255,.38);line-height:1.65;transition:all .4s;"><span class="mono" style="font-size:7px;color:rgba(255,255,255,.2);">STEP 4 </span><span class="mono" style="color:var(--ok);font-size:.66rem;">safeNode</span> for Tx C': Rule 1 — conflicts <span class="mono" style="color:var(--accent2);font-size:.66rem;">lockedQC</span>.node → ✗. Rule 2 — QC not newer → ✗</div>
+      <div id="ps4" style="padding:8px 11px;border-radius:7px;border:1px solid rgba(77,219,138,.25);background:rgba(77,219,138,.04);font-size:.68rem;color:rgba(255,255,255,.7);line-height:1.65;"><span class="mono" style="font-size:7px;color:var(--ok);">CONCLUSION □ </span>Carol refuses. Tx C' never gets 5 honest votes. Tx B and Tx C' cannot both commit.</div>
+      <div class="bx" style="padding:10px 12px;margin-top:2px;">
+        <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.55);line-height:1.75;">
+          ● Lemma 1 — two conflicting QCs of same type cannot share a viewNumber<br>
+          ● Theorem 2 — conflicting Tx B and Tx C' cannot BOTH be committed<br>
+          ● 5+5−7 = 3 shared computers between any two quorums<br>
+          ● At least 1 of those 3 is honest — that is Carol<br>
+          ● Carol is locked → safeNode rejects Tx C' → no 5 votes → safety holds always
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S8: LIVELOCK ══ -->
+<div class="scene" id="s8">
+  <div class="big" style="font-size:clamp(1.3rem,2.5vw,1.9rem);margin-bottom:6px;">Why 3 Phases and Not 2?<br>2 Phases = Infinite Loop. Watch It.</div>
+  <div style="display:flex;gap:8px;width:100%;max-width:820px;margin:8px 0;" id="llrow">
+    <div class="llbox" id="llb0"><div class="lllbl">ROUND v</div><div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:center;"><div class="rm rmh">L</div><div class="rm rmh">A</div><div class="rm rmh">B</div><div class="rm rmlk" id="llrv">rv</div><div class="rm rmh">E</div><div class="rm rmf">F1</div></div><div class="mono" style="font-size:6px;color:var(--muted);text-align:center;margin-top:2px;">rv votes → <span style="color:var(--accent);">lockedQC=Tx B</span></div></div>
+    <div class="llarr" id="lla1">→</div>
+    <div class="llbox" id="llb1"><div class="lllbl">ROUND v+1</div><div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:center;"><div class="rm rmh">L'</div><div class="rm rmh">A</div><div class="rm rmh">B</div><div class="rm rmref" id="llref" style="opacity:.2;">rv❌</div><div class="rm rmh">E</div><div class="rm rmf">F1</div></div><div class="mono" style="font-size:6px;color:var(--muted);text-align:center;margin-top:2px;">proposes Tx B' → <span style="color:var(--danger);">safeNode fails</span></div></div>
+    <div class="llarr" id="lla2">→</div>
+    <div class="llbox" id="llb2"><div class="lllbl">v+2 …</div><div class="blink" id="llloop" style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:900;color:var(--danger);opacity:.15;">∞</div><div class="mono" style="font-size:6px;color:var(--muted);text-align:center;">same forever</div></div>
+    <div class="llarr" id="lla3" style="opacity:.15;color:var(--ok);">→</div>
+    <div class="llbox" id="llb3" style="opacity:.15;"><div class="lllbl" style="color:var(--ok);">PRE-COMMIT FIX ✓</div><div class="rm rmfx" style="margin:3px auto;">rv✓</div><div class="mono" style="font-size:6px;color:var(--ok);text-align:center;line-height:1.5;">rv sends <span style="color:var(--accent);">prepareQC</span><br>→ new leader finds it<br>→ highQC set<br>→ rv can vote ✓</div></div>
+  </div>
+  <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;">
+    <div class="ab abr" onclick="ll(1)">① rv locked</div>
+    <div class="ab abr" onclick="ll(2)">② split</div>
+    <div class="ab abr" onclick="ll(3)">③ rv refuses</div>
+    <div class="ab abr" onclick="ll(4)">④ ∞ loop</div>
+    <div class="ab abg" onclick="ll(5)">⑤ PRE-COMMIT fixes</div>
+    <div class="ab abx" onclick="ll(0)">↺</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:820px;">
+    <div class="code" style="font-size:.63rem;">
+      <span class="cm">// Without PRE-COMMIT:</span><br>
+      rv.<span class="va">lockedQC</span> = {Tx B, round v}<br>
+      new leader proposes Tx B' (conflicts)<br>
+      <span class="fn">safeNode</span>(Tx B', qc):<br>
+      &nbsp;&nbsp;Rule1: Tx B' conflicts Tx B → <span style="color:var(--danger);">FALSE</span><br>
+      &nbsp;&nbsp;Rule2: qc.view ≤ v → <span style="color:var(--danger);">FALSE</span><br>
+      rv refuses → 4 votes → stall → <span style="color:var(--danger);">∞</span>
+    </div>
+    <div class="code" style="font-size:.63rem;">
+      <span class="cm">// With PRE-COMMIT (HotStuff):</span><br>
+      rv sends <span class="va">prepareQC</span>{Tx B, round v}<br>
+      &nbsp;&nbsp;in Msg(new-view) — line 35<br>
+      new leader: <span class="va">highQC</span> ← rv's prepareQC<br>
+      proposes extending Tx B<br>
+      <span class="fn">safeNode</span>: Rule1 passes ✓<br>
+      rv votes → progress ✓
+    </div>
+  </div>
+  <div class="bx" style="max-width:820px;width:100%;padding:10px 14px;margin-top:7px;">
+    <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS — rv = the computer left behind</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 20px;">
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● rv = one honest computer that voted and got locked in round v</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Network splits → others move to v+1 without rv</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Without PRE-COMMIT: new leader has no idea rv is locked → proposes conflict</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● rv's safeNode fails both rules → rv refuses → only 4 honest votes</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);">● Hacker tips balance → new lock on conflicting branch → repeat ∞</div>
+      <div style="font-size:.69rem;color:rgba(255,255,255,.55);padding:3px 0;">● FIX: PRE-COMMIT makes rv include prepareQC in new-view → new leader sees it</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ S9: COMPLEXITY + LIVENESS ══ -->
+<div class="scene" id="s9">
+  <div class="big" style="font-size:clamp(1.2rem,2.4vw,1.8rem);margin-bottom:8px;">O(n) Per Round. Theorem 4.<br>First Protocol with Both Properties.</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:840px;">
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="code" style="font-size:.64rem;">
+        <span class="cm">// Per phase — e.g. PREPARE:</span><br>
+        Dave → n replicas: n msgs out<br>
+        n replicas → Dave: n <span class="va">partialSig</span> back<br>
+        Per phase = 2n = <span class="fn">O(n)</span><br><br>
+        4 phases × O(n) = <span class="fn">O(n) per round</span><br>
+        View-change = O(n) same as 1 phase
+      </div>
+      <div class="mono" style="font-size:8px;color:var(--muted);margin-top:2px;letter-spacing:.5px;">WITH 1000 COMPUTERS:</div>
+      <div class="cbar"><div class="cbarlbl">PBFT</div><div class="cbarbg"><div class="cbarfill" id="cb0" style="background:rgba(255,95,95,.5);">1,000,000,000</div></div><div class="mono" style="font-size:9px;color:var(--danger);min-width:14px;">✗</div></div>
+      <div class="cbar"><div class="cbarlbl">Tendermint</div><div class="cbarbg"><div class="cbarfill" id="cb1" style="background:rgba(240,165,0,.45);">1,000,000</div></div><div class="mono" style="font-size:9px;color:var(--danger);min-width:14px;">✗</div></div>
+      <div class="cbar" style="background:rgba(77,219,138,.04);border-radius:4px;padding:2px 4px;">
+        <div class="cbarlbl" style="color:var(--ok);font-weight:600;">🔥 HotStuff</div>
+        <div class="cbarbg"><div class="cbarfill" id="cb2" style="background:linear-gradient(90deg,var(--ok),var(--accent3));">1,000</div></div>
+        <div class="mono" style="font-size:9px;color:var(--ok);min-width:14px;">✓</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="bx g" style="padding:12px 14px;">
+        <span class="bxt" style="color:var(--ok);">THEOREM 4 — LIVENESS</span>
+        <div class="bxb" style="line-height:1.75;">After GST, a correct leader drives a decision in bounded time T<sub>f</sub>. By Lemma 3: f+1 honest computers hold the highest <span class="mono" style="color:var(--accent);font-size:.68rem;">prepareQC</span>. They send it in new-view messages. Leader finds it, sets <span class="mono" style="color:var(--accent);font-size:.68rem;">highQC</span>. All computers pass <span class="mono" style="color:var(--ok);font-size:.68rem;">safeNode</span> via Rule 2. Decision made. No wait-for-Δ step = <strong style="color:var(--ok);">Optimistically Responsive.</strong></div>
+      </div>
+      <div class="bx a" style="padding:10px 13px;">
+        <span class="bxt" style="color:var(--accent);">SECTION 4 COMPLETE</span>
+        <div class="bxb" style="line-height:1.8;">
+          SMR problem · tree of commands · n≥3f+1<br>
+          4 phases: PREPARE→PRE-COMMIT→COMMIT→DECIDE<br>
+          prepareQC (L.17) · lockedQC (L.25) · viewNumber<br>
+          safeNode: Rule 1 OR Rule 2<br>
+          Lemma 1 · Theorem 2 · Lemma 3 · Theorem 4<br>
+          O(n) · Optimistic Responsiveness
+        </div>
+      </div>
+      <div class="bx" style="padding:10px 13px;">
+        <div style="font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);margin-bottom:5px;letter-spacing:1px;">KEY POINTS</div>
+        <div style="font-size:.68rem;color:rgba(255,255,255,.55);line-height:1.75;">
+          ● Per phase: n msgs out + n sigs back = O(n). Four phases × O(n) = O(n)<br>
+          ● View-change = O(n) — same cost as one normal phase<br>
+          ● 1000 computers: HotStuff=1,000 · Tendermint=1M · PBFT=1B<br>
+          ● Theorem 4: after GST, correct leader always reaches a decision<br>
+          ● No wait-for-Δ step anywhere = <strong style="color:var(--ok);">Optimistic Responsiveness</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+<div id="nav">
+  <div class="nb" id="pbtn" onclick="go(-1)">← PREV</div>
+  <div class="nb p" id="nbtn" onclick="go(1)">NEXT →</div>
+</div>
+
+<script>
+const T=10,N=['Overview','The 7 Computers','Leader & Timer','4 Voting Steps','QC — One Certificate','3 Variables Carol Keeps','safeNode — The Vote Check','Safety Proof — Theorem 2','Livelock — Why 3 Not 2','O(n) + Liveness'];
+let c=0;
+function go(d){const n=c+d;if(n<0||n>=T)return;document.getElementById('s'+c).classList.remove('on');c=n;document.getElementById('s'+c).classList.add('on');document.getElementById('pfill').style.width=((c+1)/T*100)+'%';document.getElementById('snum').textContent=(c+1)+' / '+T;document.getElementById('stitle').textContent=N[c]||'';document.getElementById('pbtn').style.opacity=c===0?'.3':'1';document.getElementById('nbtn').textContent=c===T-1?'END':'NEXT →';buildDots();if(c===3)ph(0);if(c===9)setTimeout(bars,400);}
+function buildDots(){const d=document.getElementById('dotrow');d.innerHTML='';for(let i=0;i<T;i++){const x=document.createElement('div');x.className='dot'+(i===c?' on':'');x.onclick=()=>{while(c<i)go(1);while(c>i)go(-1);};d.appendChild(x);}}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(1);}if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}});
+document.addEventListener('click',e=>{if(!e.target.closest('[onclick]')&&!e.target.closest('.dot')&&!e.target.closest('.pbox')&&!e.target.closest('.nb'))go(1);});
+buildDots();
+
+// ROLES
+const R={dave:{c:'#fde68a',t:'Dave — Leader this round',b:'Dave proposes the next transaction. He collects NEW-VIEW messages from 5 computers, picks highQC = highest prepareQC by viewNumber, calls createLeaf() to build the proposal, then broadcasts to everyone. He is also one of the 5 honest computers — his own partial signature counts toward the QC.'},alice:{c:'#7dd3fc',t:'Alice — Honest bank computer',b:'Alice checks every proposal Dave sends using safeNode. If it passes, she sends her partialSig back. She updates prepareQC at line 17 (Phase 2) and lockedQC at line 25 (Phase 3). Her diary entry (prepareQC) helps the new leader pick up from where things left off.'},bob:{c:'#7dd3fc',t:'Bob — Honest bank computer',b:'Bob does the same as Alice in every phase. His partialSig is 1 of the 5 needed to form the QC. His prepareQC stored at line 17 is what he sends in new-view messages when a new leader takes over — so the new leader can find the highest prepareQC.'},carol:{c:'#7dd3fc',t:'Carol — Honest computer, star of the safety proof',b:'Carol appears in BOTH quorums in the safety proof. Once she sets lockedQC at line 25, she will not vote for any conflicting transaction unless she sees a newer certificate. This is exactly what makes Theorem 2 hold — she is the honest witness that makes both commits impossible.'},eve:{c:'#7dd3fc',t:'Eve — Honest computer + next leader',b:'Eve becomes leader of Round 5. She collects new-view messages from 5 computers, each carrying their prepareQC. She picks the highest viewNumber = highQC. This is O(n) — same cost as any other phase.'},frank:{c:'#ff5f5f',t:'Frank — Byzantine hacker',b:'Frank can do anything: lie, send conflicting messages, stay silent, collude with Grace. He cannot forge valid signatures — tverify would catch it. His vote only counts if it is a genuine partial signature from his assigned key. With f=2, the honest 5 always outvote him.'},grace:{c:'#ff5f5f',t:'Grace — Byzantine hacker',b:'Same as Frank. With both hackers in any group of 5, there are still 3 honest computers — honest majority always wins. The rule n≥3f+1 guarantees this. With n=7 and f=2: 7≥7 ✓.'}};
+function sr(id){const r=R[id];if(!r)return;document.getElementById('rbox').innerHTML=`<div style="font-weight:700;font-size:.78rem;color:${r.c};margin-bottom:4px;">${r.t}</div><div style="font-size:.7rem;color:rgba(255,255,255,.45);line-height:1.65;">${r.b}</div>`;}
+
+// TIMER
+function simOk(){const t=document.getElementById('rtimer');t.style.transition='width 3s linear';t.style.width='0%';document.getElementById('rmsg').textContent='Dave working… collecting votes…';setTimeout(()=>{t.style.transition='none';t.style.width='100%';document.getElementById('rmsg').textContent='✓ Round 4 done. viewNumber → 5.';document.getElementById('rmsg').style.color='var(--ok)';},3200);}
+function simCrash(){const t=document.getElementById('rtimer');t.style.transition='width 1.8s linear';t.style.width='0%';document.getElementById('rmsg').textContent='Dave offline… FINALLY block fires → send prepareQC to Eve…';setTimeout(()=>{document.getElementById('r4').style.borderColor='rgba(255,95,95,.4)';document.getElementById('r4').style.background='rgba(255,95,95,.05)';document.getElementById('r4').style.boxShadow='none';document.getElementById('r4n').textContent='Dave 💀';document.getElementById('r4n').style.color='var(--danger)';document.getElementById('r5').style.borderColor='var(--accent)';document.getElementById('r5').style.background='rgba(240,165,0,.07)';document.getElementById('r5').style.boxShadow='0 0 12px rgba(240,165,0,.12)';document.getElementById('r5n').textContent='Eve 👑';document.getElementById('r5n').style.color='var(--accent)';document.getElementById('rmsg').textContent='Eve: highQC ← max(prepareQC.viewNumber). O(n) view-change. ✓';document.getElementById('rmsg').style.color='var(--ok)';},1900);}
+
+// PHASES
+const PH=[
+  {col:'#a78bfa',code:`<span class="kw">as a</span> leader — Lines 2–6\n<span class="va">highQC</span> ← arg max {m.<span class="va">justify</span>.viewNumber}\n<span class="va">curProposal</span> ← <span class="fn">createLeaf</span>(<span class="va">highQC</span>.node, cmd)\n<span class="fn">broadcast</span> Msg(PREPARE, <span class="va">curProposal</span>, <span class="va">highQC</span>)\n\n<span class="kw">as a</span> replica — Lines 7–10\nwait for m from leader\n<span class="kw">if</span> m.node extends m.justify.node AND\n   <span class="fn">safeNode</span>(m.node, m.justify):\n   <span class="fn">send</span> voteMsg(PREPARE, m.node, ⊥)`,real:'Dave picks the highest notebook entry (highQC) and builds the proposal on top. Like a bank manager saying: "Based on our last agreed record, I propose Transfer $500 to Bob." Each computer checks safeNode — does this connect to my history? If yes, signs and sends back.',cost:'Phase 1: n proposals out + n votes back = O(n)',msg:{o:'Msg(PREPARE, curProposal, highQC)',b:'voteMsg(PREPARE)'}},
+  {col:'#f0a500',code:`<span class="kw">as a</span> leader — Lines 11–14\nV ← collect (n−f) PREPARE votes\n<span class="va">prepareQC</span> ← <span class="fn">QC</span>(V) <span class="cm">// tcombine 5 → 1</span>\n<span class="fn">broadcast</span> Msg(PRE-COMMIT, ⊥, <span class="va">prepareQC</span>)\n\n<span class="kw">as a</span> replica — Lines 15–18\nwait for m with prepareQC\n<span class="hl"><span class="va">prepareQC</span> ← m.justify</span> <span class="cm">// WRITE DIARY ⭐</span>\n<span class="fn">send</span> voteMsg(PRE-COMMIT, m.justify.node, ⊥)`,real:'Dave shows everyone the prepareQC stamp. Each computer WRITES IT IN THEIR NOTEBOOK — line 17. This is the diary entry. If Dave dies now, Eve asks for everyone\'s notebook, picks the highest = highQC. O(n) handover instead of O(n³). This is the step that makes HotStuff revolutionary.',cost:'Phase 2: n msgs out + n votes back = O(n). LINE 17 is the key.',msg:{o:'Msg(PRE-COMMIT, ⊥, prepareQC)',b:'voteMsg(PRE-COMMIT)'}},
+  {col:'#3b9eff',code:`<span class="kw">as a</span> leader — Lines 19–22\nV ← collect (n−f) PRE-COMMIT votes\n<span class="va">precommitQC</span> ← <span class="fn">QC</span>(V)\n<span class="fn">broadcast</span> Msg(COMMIT, ⊥, <span class="va">precommitQC</span>)\n\n<span class="kw">as a</span> replica — Lines 23–26\nwait for m with precommitQC\n<span class="hl"><span class="va">lockedQC</span> ← m.justify</span> <span class="cm">// LOCK IN 🔒</span>\n<span class="fn">send</span> voteMsg(COMMIT, m.justify.node, ⊥)`,real:'Dave passes around a contract. Each computer SIGNS IT — line 25. From this moment Carol will not vote for any conflicting transaction. This locked contract is the entire foundation of the safety proof (Theorem 2). Remove line 25 and safety breaks.',cost:'Phase 3: n msgs out + n votes back = O(n). LINE 25 is the safety lock.',msg:{o:'Msg(COMMIT, ⊥, precommitQC)',b:'voteMsg(COMMIT)'}},
+  {col:'#4ddb8a',code:`<span class="kw">as a</span> leader — Lines 27–30\nV ← collect (n−f) COMMIT votes\n<span class="va">commitQC</span> ← <span class="fn">QC</span>(V)\n<span class="fn">broadcast</span> Msg(DECIDE, ⊥, <span class="va">commitQC</span>)\n\n<span class="kw">as a</span> replica — Lines 31–33\nexecute commands via m.justify.node\nrespond to clients\n\n<span class="cm">// FINALLY — timeout in any phase:</span>\n<span class="fn">send</span> Msg(new-view, ⊥, <span class="va">prepareQC</span>)\n  → leader(curView+1)`,real:'Dave rings the bell. Every computer processes the transaction, responds to the customer, and moves to Round 5. The command is permanently committed. Eve stands up as next leader. The FINALLY block handles any timeout in any phase.',cost:'Phase 4: execute + done. Total: 4×O(n) = O(n) per round.',msg:{o:'Msg(DECIDE, ⊥, commitQC)',b:'execute + respond'}},
+];
+let curMsg={o:'',b:''};
+function ph(i){document.querySelectorAll('.pbox').forEach((el,j)=>{el.classList.remove('lit');if(j===i)el.classList.add('lit');});const d=PH[i];document.getElementById('phcode').innerHTML=d.code;document.getElementById('phreal').textContent=d.real;document.getElementById('phcost').textContent=d.cost;curMsg=d.msg;}
+function animMsg(){const ms=document.getElementById('stage');ms.querySelectorAll('.fly').forEach(e=>e.remove());const t=['4%','25%','46%','67%'];t.forEach((tp,i)=>{const m=document.createElement('div');m.className='fly';m.style.cssText=`top:${tp};left:15%;background:var(--accent);color:#0a0a0f;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;m.textContent=curMsg.o;ms.appendChild(m);setTimeout(()=>{m.style.opacity='1';m.style.left='62%';},i*80+100);setTimeout(()=>{m.style.opacity='0';m.style.left='15%';},i*80+750);});setTimeout(()=>{t.forEach((tp,i)=>{const m=document.createElement('div');m.className='fly';m.style.cssText=`top:${tp};left:62%;background:var(--accent2);color:#fff;`;m.textContent=curMsg.b;ms.appendChild(m);setTimeout(()=>{m.style.opacity='1';m.style.left='15%';},i*80+100);setTimeout(()=>{m.style.opacity='0';m.style.left='62%';},i*80+750);});},1200);}
+
+// QC
+let sc=0;
+function sig(i){const s=document.getElementById('ss'+i),p=document.getElementById('sp'+i);if(s.textContent.includes('✓'))return;p.style.borderColor='rgba(77,219,138,.35)';p.style.background='rgba(77,219,138,.04)';s.textContent='sig_'+i+' ✓';s.style.color='var(--ok)';sc++;document.getElementById('sigcount').textContent=sc+' / 5 signed';if(sc>=5){const q=document.getElementById('qccircle');q.style.borderColor='var(--ok)';q.style.background='rgba(77,219,138,.06)';q.style.boxShadow='0 0 18px rgba(77,219,138,.18)';document.getElementById('qclbl').innerHTML='<span style="color:var(--ok);font-weight:700;">prepareQC ✓</span><br>tcombine(5)→1';}}
+function resetSig(){sc=0;for(let i=0;i<5;i++){document.getElementById('sp'+i).style.cssText='';document.getElementById('ss'+i).textContent='partialSig = ?';document.getElementById('ss'+i).style.color='rgba(255,255,255,.2)';}document.getElementById('sigcount').textContent='0 / 5 signed';const q=document.getElementById('qccircle');q.style.borderColor='rgba(255,255,255,.1)';q.style.background='rgba(255,255,255,.02)';q.style.boxShadow='none';document.getElementById('qclbl').innerHTML='waiting for<br>5 sigs';document.getElementById('qclbl').style.color='var(--muted)';}
+
+// VARIABLES
+const CS=[null,{v1:'= 4',v1c:'#c4b5fd',v1n:'Round 4 active. Dave is leader. Nothing stored yet.',v2:'= ⊥',v2c:'var(--accent)',v2n:'Phase 1 has not happened yet.',v3:'= ⊥',v3c:'var(--accent2)',v3n:'Phase 3 has not happened yet.'},
+{v1:'= 4',v1c:'#c4b5fd',v1n:'Still Round 4.',v2:'= ⊥',v2c:'var(--accent)',v2n:'Phase 1 done. But prepareQC is only written in Phase 2 — not Phase 1.',v3:'= ⊥',v3c:'var(--accent2)',v3n:'Still empty.'},
+{v1:'= 4',v1c:'#c4b5fd',v1n:'Still Round 4.',v2:'= {Tx $500, round 4}',v2c:'var(--ok)',v2n:'⭐ LINE 17 fired: prepareQC ← m.justify. Carol wrote it in her notebook. If Dave crashes NOW, Eve asks Carol — Carol shows this — Eve uses it as highQC. O(n) handover.',v3:'= ⊥',v3c:'var(--accent2)',v3n:'Not locked yet. Happens in Phase 3.'},
+{v1:'= 4',v1c:'#c4b5fd',v1n:'Still Round 4.',v2:'= {Tx $500, round 4}',v2c:'var(--ok)',v2n:'Written in Phase 2. Unchanged.',v3:'= {Tx $500, round 4} 🔒',v3c:'var(--ok)',v3n:'🔒 LINE 25 fired: lockedQC ← m.justify. Carol is committed. She will NOT vote for any conflicting transaction unless shown a newer certificate. Foundation of Theorem 2.'},
+{v1:'= 5 ↑',v1c:'var(--ok)',v1n:'Round 4 complete. viewNumber increments to 5. Eve becomes next leader.',v2:'= {Tx $500, round 4}',v2c:'var(--ok)',v2n:'Stays from Round 4.',v3:'= {Tx $500, round 4} 🔒',v3c:'var(--ok)',v3n:'Stays locked.'}];
+function cs(n){if(n===0){document.getElementById('cv1v').textContent='= not started';document.getElementById('cv1v').style.color='#c4b5fd';document.getElementById('cv1n').textContent='';document.getElementById('cv2v').textContent='= ⊥';document.getElementById('cv2v').style.color='var(--accent)';document.getElementById('cv2n').textContent='';document.getElementById('cv3v').textContent='= ⊥';document.getElementById('cv3v').style.color='var(--accent2)';document.getElementById('cv3n').textContent='';return;}const d=CS[n];if(!d)return;document.getElementById('cv1v').textContent=d.v1;document.getElementById('cv1v').style.color=d.v1c;document.getElementById('cv1n').textContent=d.v1n;document.getElementById('cv2v').textContent=d.v2;document.getElementById('cv2v').style.color=d.v2c;document.getElementById('cv2n').textContent=d.v2n;document.getElementById('cv3v').textContent=d.v3;document.getElementById('cv3v').style.color=d.v3c;document.getElementById('cv3n').textContent=d.v3n;}
+
+// safeNode
+function sna(n){const b1=document.getElementById('sna1'),a1=document.getElementById('sna-a1'),b2=document.getElementById('sna2'),a2=document.getElementById('sna-a2'),b3=document.getElementById('sna3'),v=document.getElementById('sna-v');if(n===0){[b1,a1,b2,a2,b3].forEach(e=>e.style.opacity='0');v.style.display='none';b3.className='blk n';return;}if(n>=1)b1.style.opacity='1';if(n>=2){a1.style.opacity='1';b2.style.opacity='1';}if(n>=3){a2.style.opacity='1';b3.style.opacity='1';}if(n>=4){b3.className='blk ok';v.style.display='block';v.innerHTML='<span class="verd vg">✓ safeNode TRUE — Rule 1 passes → Carol votes</span>';}}
+function snb(n){const note=document.getElementById('snb-note'),v=document.getElementById('snb-v');if(n===0){note.style.display='none';v.style.display='none';return;}if(n>=1){v.style.display='block';v.innerHTML='<span class="verd vr">✗ Rule 1: Tx C\' conflicts lockedQC.node</span>';}if(n>=2){note.style.display='block';note.textContent='m.justify.viewNumber = 6.  lockedQC.viewNumber = 4.  Check: 6 > 4 ?';}if(n>=3){v.innerHTML='<span class="verd va">✓ safeNode TRUE — Rule 2: 6 > 4 → Carol votes</span>';}}
+
+// SAFETY
+function doStar(){document.getElementById('vd3').className='rd rdstar';document.getElementById('vd3').textContent='★';document.getElementById('starnote').style.display='block';}
+function doProof(){['ps0','ps1','ps2','ps3','ps4'].forEach((id,i)=>setTimeout(()=>{const el=document.getElementById(id);el.style.borderColor=i===4?'rgba(77,219,138,.28)':'rgba(59,158,255,.22)';el.style.background=i===4?'rgba(77,219,138,.04)':'rgba(59,158,255,.04)';el.style.color='rgba(255,255,255,.75)';},i*320));}
+
+// LIVELOCK
+function ll(n){const rv=document.getElementById('llrv'),ref=document.getElementById('llref'),loop=document.getElementById('llloop'),a3=document.getElementById('lla3'),b3=document.getElementById('llb3'),b0=document.getElementById('llb0'),b1=document.getElementById('llb1'),b2=document.getElementById('llb2');rv.className='rm rmlk';rv.textContent='rv';ref.style.opacity='.2';loop.style.opacity='.15';a3.style.opacity='.15';a3.classList.remove('go');b3.style.opacity='.15';b0.className='llbox';b1.className='llbox';b2.className='llbox';if(n===0)return;if(n>=1){b0.className='llbox lk';rv.textContent='rv🔒';}if(n>=2){b1.className='llbox st';}if(n>=3){ref.style.opacity='1';}if(n>=4){b2.className='llbox st';loop.style.opacity='1';}if(n>=5){a3.style.opacity='1';a3.classList.add('go');b3.style.opacity='1';}}
+
+// BARS
+function bars(){const ws=[91,52,10];['cb0','cb1','cb2'].forEach((id,i)=>setTimeout(()=>{const el=document.getElementById(id);if(el){el.style.transition='width .9s ease';el.style.width=ws[i]+'%';}},i*220+200));}
+</script>
+</body>
+</html>
